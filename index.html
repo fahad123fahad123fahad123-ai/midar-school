@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>مِدار | منصة إدارة المدرسة</title>
+  <style>
+    :root {
+      --primary: #0f766e;
+      --primary-dark: #0d5e58;
+      --sidebar: #16303d;
+      --bg: #f4f7f9;
+      --card: #ffffff;
+      --text: #1e293b;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --danger: #dc2626;
+      --warning: #d97706;
+      --success: #16a34a;
+      --radius: 14px;
+    }
+    * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Arial, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); display: flex; min-height: 100vh; }
+
+    /* القائمة الجانبية */
+    .sidebar {
+      width: 240px; background: var(--sidebar); color: #fff; padding: 20px 14px;
+      display: flex; flex-direction: column; gap: 8px; flex-shrink: 0;
+    }
+    .brand {
+      display: flex; align-items: center; gap: 10px; padding: 8px 10px 18px;
+      border-bottom: 1px solid rgba(255,255,255,0.12); margin-bottom: 8px;
+    }
+    .brand-icon {
+      width: 38px; height: 38px; border-radius: 10px; background: var(--primary);
+      display: grid; place-items: center; font-weight: bold; font-size: 18px;
+    }
+    .brand h1 { margin: 0; font-size: 18px; }
+    .brand span { font-size: 11px; color: #cbd5e1; }
+    .nav-btn {
+      background: transparent; border: none; color: #e2e8f0; text-align: right;
+      padding: 11px 14px; border-radius: 10px; cursor: pointer; font-size: 14px;
+      transition: 0.2s;
+    }
+    .nav-btn:hover, .nav-btn.active { background: var(--primary); color: #fff; font-weight: 600; }
+
+    /* المحتوى الرئيسي */
+    .main { flex: 1; padding: 20px 24px; overflow-x: hidden; }
+    .topbar {
+      background: var(--card); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 14px 18px; display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 18px; flex-wrap: wrap; gap: 10px;
+    }
+    .topbar h2 { margin: 0; font-size: 18px; }
+    .badge {
+      padding: 5px 12px; border-radius: 999px; font-size: 12px; font-weight: 600;
+    }
+    .badge-ok { background: #dcfce7; color: var(--success); }
+    .badge-warn { background: #fef3c7; color: var(--warning); }
+    .badge-danger { background: #fee2e2; color: var(--danger); }
+
+    /* البطاقات */
+    .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px; margin-bottom: 18px; }
+    .card {
+      background: var(--card); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 16px;
+    }
+    .kpi-label { color: var(--muted); font-size: 13px; margin-bottom: 6px; }
+    .kpi-value { font-size: 26px; font-weight: 700; }
+
+    .grid-2 { display: grid; grid-template-columns: 1.5fr 1fr; gap: 16px; }
+    @media (max-width: 900px) {
+      body { flex-direction: column; }
+      .sidebar { width: 100%; flex-direction: row; overflow-x: auto; align-items: center; }
+      .brand { border-bottom: none; margin: 0; padding: 0 10px; }
+      .grid-2 { grid-template-columns: 1fr; }
+    }
+
+    /* الجداول والأزرار والنماذج */
+    table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 13px; }
+    th, td { border: 1px solid var(--border); padding: 9px; text-align: center; }
+    th { background: #f8fafc; font-weight: 600; }
+    .btn {
+      background: var(--primary); color: #fff; border: none; padding: 9px 14px;
+      border-radius: 9px; cursor: pointer; font-size: 13px; font-weight: 600;
+    }
+    .btn:hover { background: var(--primary-dark); }
+    .btn:disabled { background: #94a3b8; cursor: not-allowed; }
+    .btn-outline {
+      background: #fff; color: var(--primary); border: 1px solid var(--primary);
+    }
+    .btn-danger { background: var(--danger); }
+    input, select {
+      padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px;
+      font-size: 13px; width: 100%;
+    }
+    .form-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 12px; }
+    .section { display: none; }
+    .section.active { display: block; }
+    .readonly-banner {
+      background: #fef3c7; border: 1px solid #f59e0b; color: #92400e;
+      padding: 10px 14px; border-radius: 10px; margin-bottom: 14px; display: none; font-size: 13px;
+    }
+    .slot { background: #e0f2fe; color: #0369a1; border-radius: 6px; padding: 4px 6px; font-size: 12px; }
+    .slot-wait { background: #dcfce7; color: #15803d; }
+  </style>
+</head>
+<body>
+
+  <!-- القائمة الجانبية -->
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-icon">م</div>
+      <div>
+        <h1>مِدار</h1>
+        <span>إدارة المدرسة</span>
+      </div>
+    </div>
+    <button class="nav-btn active" onclick="showTab('dashboard', this)">الرئيسية</button>
+    <button class="nav-btn" onclick="showTab('schedule', this)">الجداول والانتظار</button>
+    <button class="nav-btn" onclick="showTab('students', this)">الطلاب</button>
+    <button class="nav-btn" onclick="showTab('violations', this)">المخالفات والتعهدات</button>
+    <button class="nav-btn" onclick="showTab('counselor', this)">المرشد الطلابي</button>
+    <button class="nav-btn" onclick="showTab('import', this)">الاستيراد والتصدير</button>
+    <button class="nav-btn" onclick="showTab('subscription', this)">الاشتراك</button>
+  </aside>
+
+  <!-- المحتوى -->
+  <main class="main">
+    <div class="topbar">
+      <div>
+        <h2 id="pageTitle">لوحة التحكم الرئيسية</h2>
+        <small style="color: var(--muted)">أهلًا بك في منصة مِدار المساعدة لإدارة المدرسة</small>
+      </div>
+      <span id="subBadge" class="badge badge-ok">الاشتراك: نشط (متبقي 213 يومًا)</span>
+    </div>
+
+    <div id="readonlyBanner" class="readonly-banner">
+      ⚠️ <strong>انتهى الاشتراك:</strong> النظام الآن في <strong>وضع القراءة فقط</strong>. تم إيقاف الإدخال الجديد، ويمكنك عرض البيانات وتصديرها حتى التجديد.
+    </div>
+
+    <!-- 1. الرئيسية -->
+    <section id="dashboard" class="section active">
+      <div class="grid-4">
+        <div class="card"><div class="kpi-label">عدد الطلاب</div><div class="kpi-value" id="kpiStudents">0</div></div>
+        <div class="card"><div class="kpi-label">عدد المعلمين</div><div class="kpi-value">48</div></div>
+        <div class="card"><div class="kpi-label">المخالفات والتعهدات</div><div class="kpi-value" id="kpiViolations">0</div></div>
+        <div class="card"><div class="kpi-label">محوّلون للمرشد</div><div class="kpi-value" id="kpiReferred" style="color:var(--danger)">0</div></div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <h3 style="margin-top:0">نظرة سريعة على جدول المعلم</h3>
+          <div id="miniSchedule"></div>
+        </div>
+        <div class="card">
+          <h3 style="margin-top:0">آخر الحالات المحوّلة للمرشد</h3>
+          <div id="miniReferred" style="font-size:13px; color:var(--muted)">لا توجد حالات محوّلة بعد.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. الجداول -->
+    <section id="schedule" class="section">
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+          <h3 style="margin:0">جدول المعلم وحصص الانتظار</h3>
+          <select id="teacherSelect" style="width:220px" onchange="renderSchedule()">
+            <option value="محمد العتيبي">أ. محمد العتيبي (رياضيات)</option>
+            <option value="خالد الشهري">أ. خالد الشهري (علوم)</option>
+          </select>
+        </div>
+        <div id="scheduleTable"></div>
+      </div>
+    </section>
+
+    <!-- 3. الطلاب -->
+    <section id="students" class="section">
+      <div class="card">
+        <h3 style="margin-top:0">قائمة الطلاب</h3>
+        <div class="form-row">
+          <input id="newStudentName" placeholder="اسم الطالب الثلاثي" />
+          <input id="newStudentClass" placeholder="الصف / الفصل (مثال: 2/أ)" />
+          <button class="btn write-action" onclick="addStudent()">+ إضافة طالب</button>
+        </div>
+        <table>
+          <thead><tr><th>الرقم</th><th>الاسم</th><th>الفصل</th><th>عدد التعهدات</th><th>الحالة</th></tr></thead>
+          <tbody id="studentsBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 4. المخالفات والتعهدات -->
+    <section id="violations" class="section">
+      <div class="card">
+        <h3 style="margin-top:0">تسجيل مخالفة / تعهد (تحويل تلقائي للمرشد عند 3 تعهدات)</h3>
+        <div class="form-row">
+          <select id="violStudent"></select>
+          <input id="violType" placeholder="نوع المخالفة (مثال: تأخر صباحي)" />
+          <button class="btn btn-danger write-action" onclick="addViolation()">تسجيل تعهد</button>
+        </div>
+        <table>
+          <thead><tr><th>الطالب</th><th>المخالفة</th><th>التاريخ</th><th>النتيجة</th></tr></thead>
+          <tbody id="violationsBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 5. المرشد الطلابي -->
+    <section id="counselor" class="section">
+      <div class="card">
+        <h3 style="margin-top:0">صندوق المرشد الطلابي (الحالات المحوّلة)</h3>
+        <table>
+          <thead><tr><th>الطالب</th><th>الفصل</th><th>عدد التعهدات</th><th>حالة الإرشاد</th></tr></thead>
+          <tbody id="counselorBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 6. الاستيراد والتصدير -->
+    <section id="import" class="section">
+      <div class="card">
+        <h3 style="margin-top:0">استيراد الطلاب عبر ملف CSV (بديل الإدخال اليدوي)</h3>
+        <p style="font-size:13px; color:var(--muted)">يمكنك تحميل القالب الجاهز، تعبئة أسماء الطلاب في Excel وحفظه كـ CSV، ثم رفعه هنا دفعة واحدة.</p>
+        <div style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom:14px;">
+          <button class="btn btn-outline" onclick="downloadTemplate()">تحميل قالب CSV</button>
+          <button class="btn btn-outline" onclick="exportStudents()">تصدير الطلاب CSV</button>
+        </div>
+        <input type="file" id="csvFile" accept=".csv" class="write-action" onchange="importCSV(event)" />
+        <p id="importStatus" style="font-size:13px; color:var(--primary); margin-top:10px;"></p>
+      </div>
+    </section>
+
+    <!-- 7. الاشتراك -->
+    <section id="subscription" class="section">
+      <div class="card">
+        <h3 style="margin-top:0">إدارة الاشتراك (تجربة وضع القراءة فقط)</h3>
+        <p style="font-size:14px;">الخطة الحالية: <strong>اشتراك سنوي — المدارس المتوسطة والثانوية</strong></p>
+        <p style="font-size:13px; color:var(--muted)">عند انتهاء الاشتراك، يتوقف الإدخال الجديد بينما تبقى القراءة وتصدير التقارير متاحة.</p>
+        <div style="display:flex; gap:10px; margin-top:14px;">
+          <button class="btn" onclick="setSub(true)">تفعيل الاشتراك (نشط)</button>
+          <button class="btn btn-danger" onclick="setSub(false)">محاكاة انتهاء الاشتراك</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    // بيانات تجريبية أولية
+    let isSubActive = true;
+    const students = [
+      { id: 101, name: 'سعود بن فهد الحربي', cls: '2/أ', count: 2 },
+      { id: 102, name: 'راكان بن سالم العتيبي', cls: '2/ب', count: 3 },
+      { id: 103, name: 'فيصل بن ناصر القحطاني', cls: '3/أ', count: 0 }
+    ];
+    const violations = [
+      { student: 'سعود بن فهد الحربي', type: 'تأخر صباحي', date: '2026-12-20', note: 'تعهد رقم 2' },
+      { student: 'راكان بن سالم العتيبي', type: 'عدم إحضار الكتب', date: '2026-12-21', note: 'تم التحويل للمرشد' }
+    ];
+    const schedules = {
+      'محمد العتيبي': [
+        ['الأحد', 'رياضيات', 'رياضيات', '—', 'نشاط', 'رياضيات'],
+        ['الاثنين', 'رياضيات', '—', 'رياضيات', 'انتظار', 'رياضيات'],
+        ['الثلاثاء', '—', 'رياضيات', 'رياضيات', '—', 'انتظار'],
+        ['الأربعاء', 'رياضيات', '—', '—', 'إشراف', 'رياضيات'],
+        ['الخميس', 'رياضيات', 'رياضيات', 'رياضيات', 'رياضيات', '—']
+      ],
+      'خالد الشهري': [
+        ['الأحد', 'علوم', '—', 'علوم', 'انتظار', 'علوم'],
+        ['الاثنين', '—', 'علوم', 'علوم', 'علوم', '—'],
+        ['الثلاثاء', 'علوم', 'علوم', '—', 'نشاط', 'علوم'],
+        ['الأربعاء', 'علوم', '—', 'علوم', 'انتظار', '—'],
+        ['الخميس', '—', 'علوم', 'علوم', '—', 'علوم']
+      ]
+    };
+
+    function showTab(id, btn) {
+      document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+      document.getElementById(id).classList.add('active');
+      btn.classList.add('active');
+      document.getElementById('pageTitle').textContent = btn.textContent;
+    }
+
+    function setSub(active) {
+      isSubActive = active;
+      const badge = document.getElementById('subBadge');
+      const banner = document.getElementById('readonlyBanner');
+      document.querySelectorAll('.write-action').forEach(el => el.disabled = !active);
+      if (active) {
+        badge.textContent = 'الاشتراك: نشط (متبقي 213 يومًا)';
+        badge.className = 'badge badge-ok';
+        banner.style.display = 'none';
+      } else {
+        badge.textContent = 'الاشتراك: منتهي (قراءة فقط)';
+        badge.className = 'badge badge-danger';
+        banner.style.display = 'block';
+      }
+    }
+
+    function renderAll() {
+      const referred = students.filter(s => s.count >= 3);
+      document.getElementById('kpiStudents').textContent = students.length;
+      document.getElementById('kpiViolations').textContent = violations.length;
+      document.getElementById('kpiReferred').textContent = referred.length;
+
+      // الطلاب
+      document.getElementById('studentsBody').innerHTML = students.map(s => `
+        <tr>
+          <td>${s.id}</td><td>${s.name}</td><td>${s.cls}</td><td>${s.count}</td>
+          <td>${s.count >= 3 ? '<span class="badge badge-danger">محوّل للمرشد</span>' : '<span class="badge badge-ok">منتظم</span>'}</td>
+        </tr>`).join('');
+
+      // قائمة اختيار الطالب في المخالفات
+      document.getElementById('violStudent').innerHTML = students.map(s =>
+        `<option value="${s.id}">${s.name} (${s.count} تعهدات)</option>`).join('');
+
+      // المخالفات
+      document.getElementById('violationsBody').innerHTML = violations.map(v => `
+        <tr><td>${v.student}</td><td>${v.type}</td><td>${v.date}</td><td>${v.note}</td></tr>`).join('');
+
+      // المرشد
+      document.getElementById('counselorBody').innerHTML = referred.length
+        ? referred.map(s => `<tr><td>${s.name}</td><td>${s.cls}</td><td>${s.count}</td><td><span class="badge badge-warn">قيد المتابعة الإرشادية</span></td></tr>`).join('')
+        : '<tr><td colspan="4">لا توجد حالات محوّلة حاليًا</td></tr>';
+
+      document.getElementById('miniReferred').innerHTML = referred.length
+        ? referred.map(s => `<div style="padding:8px 0; border-bottom:1px solid #eee"><strong>${s.name}</strong> — ${s.cls} (${s.count} تعهدات)</div>`).join('')
+        : 'لا توجد حالات محوّلة بعد.';
+
+      renderSchedule();
+    }
+
+    function renderSchedule() {
+      const teacher = document.getElementById('teacherSelect').value;
+      const rows = schedules[teacher].map(r =>
+        `<tr><th>${r[0]}</th>${r.slice(1).map(c =>
+          `<td>${c === 'انتظار' ? `<span class="slot slot-wait">${c}</span>` : c === '—' ? '—' : `<span class="slot">${c}</span>`}</td>`
+        ).join('')}</tr>`).join('');
+      const html = `<table><thead><tr><th>اليوم</th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th></tr></thead><tbody>${rows}</tbody></table>`;
+      document.getElementById('scheduleTable').innerHTML = html;
+      document.getElementById('miniSchedule').innerHTML = html;
+    }
+
+    function addStudent() {
+      if (!isSubActive) return;
+      const name = document.getElementById('newStudentName').value.trim();
+      const cls = document.getElementById('newStudentClass').value.trim() || 'غير محدد';
+      if (!name) return;
+      students.push({ id: 100 + students.length + 1, name, cls, count: 0 });
+      document.getElementById('newStudentName').value = '';
+      document.getElementById('newStudentClass').value = '';
+      renderAll();
+    }
+
+    function addViolation() {
+      if (!isSubActive) return;
+      const id = Number(document.getElementById('violStudent').value);
+      const type = document.getElementById('violType').value.trim() || 'مخالفة سلوكية';
+      const s = students.find(x => x.id === id);
+      if (!s) return;
+      s.count++;
+      const note = s.count >= 3 ? 'تم التحويل التلقائي للمرشد' : `تعهد رقم ${s.count}`;
+      violations.unshift({ student: s.name, type, date: new Date().toISOString().slice(0,10), note });
+      document.getElementById('violType').value = '';
+      renderAll();
+    }
+
+    function downloadTemplate() {
+      const csv = '\uFEFFid,name,class\n201,عبدالله محمد السالم,1/أ\n202,يزيد سعد العسيري,1/ب\n';
+      downloadFile('midar_students_template.csv', csv);
+    }
+
+    function exportStudents() {
+      const rows = students.map(s => `${s.id},${s.name},${s.cls},${s.count}`).join('\n');
+      downloadFile('midar_students_export.csv', `\uFEFFid,name,class,pledges\n${rows}`);
+    }
+
+    function downloadFile(name, content) {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([content], { type: 'text/csv;charset=utf-8;' }));
+      a.download = name;
+      a.click();
+    }
+
+    function importCSV(e) {
+      if (!isSubActive) return;
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(ev) {
+        const lines = ev.target.result.split(/\r?\n/).slice(1).filter(l => l.trim());
+        let added = 0;
+        lines.forEach(line => {
+          const [id, name, cls] = line.split(',');
+          if (name && name.trim()) {
+            students.push({ id: Number(id) || (200 + students.length), name: name.trim(), cls: (cls || '').trim() || '1/أ', count: 0 });
+            added++;
+          }
+        });
+        document.getElementById('importStatus').textContent = `✅ تم استيراد ${added} طالبًا بنجاح.`;
+        renderAll();
+      };
+      reader.readAsText(file, 'utf-8');
+    }
+
+    renderAll();
+  </script>
+</body>
+</html>
